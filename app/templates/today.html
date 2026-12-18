@@ -36,10 +36,13 @@
       <circle class="ring__track" cx="60" cy="60" r="52"/>
       <circle class="ring__value" cx="60" cy="60" r="52"
               stroke-dasharray="{{ circumference }}"
-              stroke-dashoffset="{{ circumference * (1 - plan.goal_ratio) }}"/>
+              stroke-dashoffset="{{ circumference * (1 - plan.goal_ratio) }}"
+              style="--ring-offset: {{ circumference * (1 - plan.goal_ratio) }}"/>
     </svg>
+    {% if plan.is_goal_reached %}
+    <span class="ring__badge">{{ icon("trophy", 15) }}</span>
+    {% endif %}
     <div class="ring__label">
-      {% if plan.is_goal_reached %}<span class="ring__icon">{{ icon("trophy", 30) }}</span>{% endif %}
       <strong>{{ plan.completed_today }}<span>/{{ plan.target }}</span></strong>
     </div>
   </div>
