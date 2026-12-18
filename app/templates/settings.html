@@ -77,7 +77,7 @@
       </div>
       <label class="field">
         <span class="field__label">Поточний урок (з якого продовжити)</span>
-        <input class="input" type="number" name="start_position" min="1" max="{{ total_lessons or 100000 }}"
+        <input class="input input--no-stepper" type="number" name="start_position" min="1" max="{{ total_lessons or 100000 }}"
                value="{{ user.start_position }}" inputmode="numeric" required>
         <span class="field__hint">Уроки з меншим номером вважаються пройденими. Номер — позиція в плейлисті{% if total_lessons %} (1–{{ total_lessons }}){% endif %}</span>
       </label>

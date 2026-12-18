@@ -1,4 +1,4 @@
-"""Render PNG app icons (gradient tile + play triangle).
+"""Render PNG app icons (solid accent tile + play triangle).
 
 Run: uv run --with pillow scripts/generate_icons.py
 """
@@ -8,27 +8,13 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ICONS_DIR = Path(__file__).resolve().parent.parent / "app" / "static" / "icons"
-START_COLOR = (139, 92, 246)
-END_COLOR = (34, 211, 238)
+ACCENT = (139, 92, 246)
 SUPERSAMPLING = 4
-
-
-def _gradient(size: int) -> Image.Image:
-    image = Image.new("RGB", (size, size))
-    pixels = image.load()
-    for x in range(size):
-        for y in range(size):
-            ratio = (x + y) / (2 * (size - 1))
-            pixels[x, y] = tuple(
-                round(start + (end - start) * ratio)
-                for start, end in zip(START_COLOR, END_COLOR, strict=True)
-            )
-    return image
 
 
 def render_icon(size: int, *, is_rounded: bool) -> Image.Image:
     canvas_size = size * SUPERSAMPLING
-    image = _gradient(canvas_size).convert("RGBA")
+    image = Image.new("RGBA", (canvas_size, canvas_size), ACCENT)
     if is_rounded:
         mask = Image.new("L", (canvas_size, canvas_size), 0)
         ImageDraw.Draw(mask).rounded_rectangle(

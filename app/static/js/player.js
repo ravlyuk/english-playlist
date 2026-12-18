@@ -313,6 +313,34 @@
   });
   window.addEventListener("pagehide", () => flush({ keepalive: true }));
 
+  const isTextEntry = (element) => {
+    if (!(element instanceof Element)) return false;
+    const tag = element.tagName;
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || element.isContentEditable;
+  };
+
+  const togglePlayback = () => {
+    if (!player || typeof player.getPlayerState !== "function" || !window.YT?.PlayerState) return;
+    let state;
+    try {
+      state = player.getPlayerState();
+    } catch {
+      return;
+    }
+    const { PLAYING, BUFFERING } = YT.PlayerState;
+    if (state === PLAYING || state === BUFFERING) player.pauseVideo();
+    else player.playVideo();
+  };
+
+  const onSpace = (event) => {
+    if (event.code !== "Space" || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (isTextEntry(event.target)) return;
+    event.preventDefault();
+    if (event.type === "keydown" && !event.repeat) togglePlayback();
+  };
+  document.addEventListener("keydown", onSpace);
+  document.addEventListener("keyup", onSpace);
+
   window.onYouTubeIframeAPIReady = () => {
     player = new YT.Player("player", {
       videoId: config.youtubeId,
