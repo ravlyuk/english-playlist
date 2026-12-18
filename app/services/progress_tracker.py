@@ -7,7 +7,9 @@ from app.models import CompletionMethod, User, Video, VideoProgress
 from app.schemas import ProgressReport, ProgressState
 from app.services.daily_plan import count_completed_today
 from app.services.watch_segments import (
+    close_finished_tail,
     coverage_ratio,
+    covered_seconds,
     merge_segments,
     normalize_segments,
 )
@@ -37,12 +39,24 @@ async def open_watch_session(session: AsyncSession, user: User, video: Video) ->
     """Called when the player page opens: later reports must fit into real time since now."""
     progress = await get_or_create_progress(session, user, video)
     progress.last_report_at = utc_now()
+    _store_finished_tail(progress, video)
     await session.commit()
     return progress
 
 
 def _effective_duration(video: Video, reported_duration: float | None) -> float | None:
     return float(video.duration_seconds) if video.duration_seconds else reported_duration
+
+
+def _store_finished_tail(progress: VideoProgress, video: Video) -> None:
+    """Persist a start-to-end watch that stopped a few seconds short of the catalog duration."""
+    duration = _effective_duration(video, None)
+    finished = close_finished_tail(normalize_segments(progress.segments or [], duration), duration)
+    watched = covered_seconds(finished)
+    if watched <= progress.watched_seconds + 1e-9:
+        return
+    progress.segments = [[start, end] for start, end in finished]
+    progress.watched_seconds = watched
 
 
 async def record_watch_report(
@@ -72,9 +86,11 @@ async def record_watch_report(
     if duration:
         progress.last_position = min(report.position, duration)
     if not is_rejected:
-        progress.segments = [[start, end] for start, end in merged_segments]
-        progress.watched_seconds = watched_seconds
+        finished = close_finished_tail(merged_segments, duration)
+        progress.segments = [[start, end] for start, end in finished]
+        progress.watched_seconds = covered_seconds(finished)
         progress.last_report_at = now
+        watched_seconds = progress.watched_seconds
         has_reached_threshold = (
             coverage_ratio(watched_seconds, duration) >= settings.completion_threshold
         )
@@ -116,6 +132,8 @@ async def build_progress_state(
     is_report_rejected: bool = False,
 ) -> ProgressState:
     duration = _effective_duration(video, None)
+    if progress is not None:
+        _store_finished_tail(progress, video)
     watched_seconds = progress.watched_seconds if progress else 0.0
     is_completed = progress is not None and progress.is_completed
     completed_today = await count_completed_today(session, user)

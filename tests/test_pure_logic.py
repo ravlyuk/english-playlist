@@ -5,6 +5,7 @@ import pytest
 from app.services.daily_plan import estimate_finish_date, get_local_day_bounds
 from app.services.lesson_titles import make_short_title
 from app.services.watch_segments import (
+    close_finished_tail,
     coverage_ratio,
     covered_seconds,
     find_first_gap,
@@ -46,6 +47,19 @@ class TestWatchSegments:
     )
     def test_coverage_ratio(self, watched: float, duration: float | None, expected: float) -> None:
         assert coverage_ratio(watched, duration) == pytest.approx(expected)
+
+    def test_finished_video_absorbs_a_short_catalog_tail(self) -> None:
+        # 15:31 catalog duration, player stopped 9 seconds earlier.
+        assert close_finished_tail([(0, 922)], 931) == [(0, 931)]
+
+    def test_a_middle_gap_is_not_filled_in(self) -> None:
+        assert close_finished_tail([(0, 400), (800, 922)], 931) == [(0, 400), (800, 922)]
+
+    def test_seeking_to_the_end_does_not_count_as_finishing(self) -> None:
+        assert close_finished_tail([(900, 922)], 931) == [(900, 922)]
+
+    def test_a_long_unwatched_tail_stays_unwatched(self) -> None:
+        assert close_finished_tail([(0, 500)], 600) == [(0, 500)]
 
 
 class TestDailyPlanHelpers:

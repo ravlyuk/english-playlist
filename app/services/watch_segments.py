@@ -10,6 +10,9 @@ type Segment = tuple[float, float]
 
 _MERGE_GAP_SECONDS = 1.0
 _PRECISION = 1
+# Playlist duration is often a little longer than the playable YouTube video.
+_FINISHED_TAIL_RATIO = 0.02
+_FINISHED_TAIL_FLOOR_SECONDS = 2.0
 
 
 def normalize_segments(
@@ -50,6 +53,28 @@ def find_first_gap(segments: Iterable[Sequence[float]]) -> float:
     if not merged or merged[0][0] > _MERGE_GAP_SECONDS:
         return 0.0
     return merged[0][1]
+
+
+def close_finished_tail(segments: Iterable[Segment], duration: float | None) -> list[Segment]:
+    """Extend a start-to-end watch across a short tail the player never reaches.
+
+    A video watched from the beginning until YouTube ends still misses the last
+    one or two percent when the stored duration is longer than the file that
+    actually played. A gap in the middle, or a tail longer than the tolerance,
+    stays uncounted.
+    """
+    merged = merge_segments(segments)
+    if duration is None or duration <= 0 or not merged:
+        return merged
+    start, end = merged[0]
+    if start > _MERGE_GAP_SECONDS:
+        return merged
+    remaining = duration - end
+    allowance = max(_FINISHED_TAIL_FLOOR_SECONDS, duration * _FINISHED_TAIL_RATIO)
+    if remaining <= 0 or remaining > allowance:
+        return merged
+    merged[0] = (start, duration)
+    return merge_segments(merged)
 
 
 def coverage_ratio(watched_seconds: float, duration: float | None) -> float:

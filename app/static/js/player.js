@@ -174,7 +174,7 @@
       duration ? Math.min(end, duration) : end,
     ]);
     const ratio = duration ? Math.min(coveredSeconds(merged) / duration, 1) : 0;
-    ui.coverageText.textContent = String(Math.floor(ratio * 100));
+    ui.coverageText.textContent = String(Math.round(ratio * 100));
     if (!duration) return;
     ui.segmentsFill.replaceChildren(
       ...merged.map(([start, end]) => {
