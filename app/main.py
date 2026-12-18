@@ -19,6 +19,7 @@ from app.services.playlist_sync import keep_playlist_synced
 from app.templating import render
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 @asynccontextmanager
