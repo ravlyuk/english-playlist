@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}№{{ lesson.video.position }} · {{ lesson.video.short_title }}{% endblock %}
+{% block page_class %}page--watch{% endblock %}
+{% block content %}
+{% set video = lesson.video %}
+<div class="watch">
+  <div class="watch__toolbar">
+    <a class="link-muted" href="/">{{ icon("arrow-left", 18) }} Сьогодні</a>
+    <span class="goal-pill {% if state.is_goal_reached %}is-done{% endif %}" data-goal-pill>
+      {{ icon("today", 16) }} <span data-goal-text>{{ state.today_completed }}/{{ state.today_target }}</span>
+    </span>
+  </div>
+
+  <div class="player-shell">
+    <div class="player-frame">
+      <div id="player"></div>
+      <div class="player-overlay" data-ended-overlay hidden>
+        <div class="player-overlay__content">
+          <span class="player-overlay__icon">{{ icon("check-circle", 40) }}</span>
+          <p class="player-overlay__title">Урок завершено</p>
+          {% if next_lesson %}
+          <a class="button button--primary" href="/watch/{{ next_lesson.video.youtube_id }}">Наступний урок · №{{ next_lesson.video.position }} {{ icon("arrow-right", 16) }}</a>
+          {% else %}
+          <a class="button button--primary" href="/">До плану на сьогодні</a>
+          {% endif %}
+          <button class="button button--ghost" type="button" data-replay>{{ icon("refresh", 16) }} Переглянути ще раз</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="speed" data-speed>
+    <span class="speed__label" id="speed-label">Швидкість</span>
+    <div class="speed__options" role="group" aria-labelledby="speed-label">
+      {% set selected = (user.playback_rate * 10) | round | int %}
+      {% for rate, label in playback_rates %}
+      {% set tenths = (rate * 10) | round | int %}
+      <button class="speed__option {% if tenths == selected %}is-active{% endif %}" type="button"
+              data-rate="{{ rate }}" aria-pressed="{{ 'true' if tenths == selected else 'false' }}">{{ label }}</button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="watch__layout">
+    <section class="watch__info">
+      <p class="eyebrow">Урок №{{ video.position }} з {{ total_lessons }} · {{ icon("clock", 14) }} {{ video.duration_seconds | duration }}</p>
+      <h1 class="watch__title">{{ video.short_title }}</h1>
+      <p class="watch__full-title">{{ video.title }}</p>
+    </section>
+
+    <section class="card watch-progress" data-watch-progress>
+      <div class="watch-progress__header">
+        <div>
+          <div class="watch-progress__label">Переглянуто</div>
+          <div class="watch-progress__value"><span data-coverage-text>{{ (state.coverage * 100) | round | int }}</span>%</div>
+        </div>
+        <span class="chip {% if state.is_completed %}chip--success{% endif %}" data-status-chip>
+          {% if state.is_completed %}{{ icon("check", 14) }} {% if state.completion_method == "manual" %}Відмічено вручну{% else %}Зараховано{% endif %}{% else %}{{ icon("eye", 14) }} Відстежується{% endif %}
+        </span>
+      </div>
+      <div class="segments" data-segments style="--threshold: {{ (player_config.threshold * 100) | round }}%">
+        <div class="segments__fill" data-segments-fill></div>
+        <span class="segments__threshold" title="Поріг зарахування"></span>
+      </div>
+      <p class="watch-progress__hint">
+        Зараховуються лише фрагменти, які реально програвались. Перемотування вперед не рахується —
+        урок зарахується після перегляду {{ (player_config.threshold * 100) | round | int }}% відео.
+      </p>
+      <div class="watch-actions">
+        <button class="button button--secondary" type="button" data-complete-button {% if state.is_completed %}hidden{% endif %}>
+          {{ icon("check", 18) }} Позначити переглянутим
+        </button>
+        <button class="button button--ghost" type="button" data-reset-button {% if not state.is_completed %}hidden{% endif %}>
+          {{ icon("undo", 18) }} Скасувати відмітку
+        </button>
+        {% if next_lesson %}
+        <a class="button {% if state.is_completed %}button--primary{% else %}button--ghost{% endif %}" data-next-button href="/watch/{{ next_lesson.video.youtube_id }}">
+          Наступний · №{{ next_lesson.video.position }} {{ icon("arrow-right", 18) }}
+        </a>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+<script type="application/json" id="player-config">{{ player_config | tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='js/player.js') }}?v=4" defer></script>
+{% endblock %}

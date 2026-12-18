@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}Налаштування · English daily{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Акаунт · {{ user.username }}</p>
+    <h1 class="page-title">Налаштування</h1>
+  </div>
+</header>
+
+{% if is_welcome %}
+<div class="alert alert--info">
+  Вітаємо! Вкажіть урок, з якого продовжуєте, і скільки уроків на день хочете проходити.
+</div>
+{% endif %}
+
+<section class="card form-card playlist-card">
+  <h2 class="card__title">Плейлист</h2>
+  {% if app_settings.playlist_title %}
+  <p class="playlist-name">{{ app_settings.playlist_title | readable }}</p>
+  {% endif %}
+  {% if playlist_errors %}
+  <div class="alert alert--error" role="alert">{% for message in playlist_errors %}<div>{{ message }}</div>{% endfor %}</div>
+  {% endif %}
+  <dl class="facts">
+    <div><dt>Уроків</dt><dd>{{ total_lessons }}</dd></div>
+    <div><dt>Синхронізовано</dt><dd>{{ app_settings.last_synced_at | short_date if app_settings.last_synced_at else "ще ні" }}</dd></div>
+  </dl>
+  {% if app_settings.last_sync_error %}
+  <div class="alert alert--error">Помилка синхронізації: {{ app_settings.last_sync_error }}</div>
+  {% endif %}
+  <form method="post" action="/settings/sync">
+    <button class="button button--secondary" type="submit" {% if is_sync_running %}disabled{% endif %}>
+      {{ icon("refresh", 18) }} {% if is_sync_running %}Синхронізація…{% else %}Оновити плейлист{% endif %}
+    </button>
+  </form>
+  <p class="field__hint">Нові уроки підтягуються автоматично раз на добу.</p>
+  <form class="form" method="post" action="/settings/playlist">
+    <label class="field">
+      <span class="field__label">Посилання на плейлист YouTube</span>
+      <input class="input" type="url" name="playlist_url" value="{{ app_settings.playlist_url }}" required>
+    </label>
+    <button class="button button--primary" type="submit">Зберегти плейлист</button>
+  </form>
+</section>
+
+<div class="settings-grid">
+  <section class="card form-card">
+    <h2 class="card__title">Навчання</h2>
+    {% if errors %}
+    <div class="alert alert--error" role="alert">{% for message in errors %}<div>{{ message }}</div>{% endfor %}</div>
+    {% endif %}
+    <form class="form" method="post" action="/settings">
+      <div class="field">
+        <span class="field__label" id="lessons-label">Уроків на день</span>
+        <div class="stepper" data-stepper>
+          <button class="icon-button" type="button" data-step="-1" aria-label="Менше">−</button>
+          <input class="input stepper__input" type="number" name="lessons_per_day" min="1" max="50"
+                 value="{{ user.lessons_per_day }}" inputmode="numeric" aria-labelledby="lessons-label" required>
+          <button class="icon-button" type="button" data-step="1" aria-label="Більше">+</button>
+        </div>
+        <span class="field__hint">Кожного дня система видаватиме стільки наступних уроків по черзі</span>
+      </div>
+      <div class="field">
+        <span class="field__label" id="speed-settings-label">Швидкість відтворення</span>
+        <input type="hidden" name="playback_rate" value="{{ user.playback_rate }}" data-speed-input>
+        <div class="speed__options" role="group" aria-labelledby="speed-settings-label">
+          {% set selected = (user.playback_rate * 10) | round | int %}
+          {% for rate, label in playback_rates %}
+          {% set tenths = (rate * 10) | round | int %}
+          <button class="speed__option {% if tenths == selected %}is-active{% endif %}" type="button"
+                  data-rate="{{ rate }}" aria-pressed="{{ 'true' if tenths == selected else 'false' }}">{{ label }}</button>
+          {% endfor %}
+        </div>
+        <span class="field__hint">Діє для всіх уроків на комп’ютері та на айфоні</span>
+      </div>
+      <label class="field">
+        <span class="field__label">Поточний урок (з якого продовжити)</span>
+        <input class="input" type="number" name="start_position" min="1" max="{{ total_lessons or 100000 }}"
+               value="{{ user.start_position }}" inputmode="numeric" required>
+        <span class="field__hint">Уроки з меншим номером вважаються пройденими. Номер — позиція в плейлисті{% if total_lessons %} (1–{{ total_lessons }}){% endif %}</span>
+      </label>
+      <label class="field">
+        <span class="field__label">Часовий пояс</span>
+        <select class="input" name="timezone" data-timezone-select>
+          {% for timezone_name in timezones %}
+          <option value="{{ timezone_name }}" {% if timezone_name == user.timezone %}selected{% endif %}>{{ timezone_name }}</option>
+          {% endfor %}
+        </select>
+        <span class="field__hint">Новий день починається опівночі за цим поясом.
+          <button class="link-button" type="button" data-detect-timezone>Визначити автоматично</button></span>
+      </label>
+      <button class="button button--primary" type="submit">Зберегти</button>
+    </form>
+  </section>
+
+  <section class="card form-card">
+    <h2 class="card__title">Змінити пароль</h2>
+    {% if password_errors %}
+    <div class="alert alert--error" role="alert">{% for message in password_errors %}<div>{{ message }}</div>{% endfor %}</div>
+    {% endif %}
+    <form class="form" method="post" action="/settings/password">
+      <input type="text" name="username" value="{{ user.username }}" autocomplete="username" hidden>
+      <label class="field">
+        <span class="field__label">Поточний пароль</span>
+        <input class="input" type="password" name="current_password" autocomplete="current-password" required>
+      </label>
+      <label class="field">
+        <span class="field__label">Новий пароль</span>
+        <input class="input" type="password" name="new_password" autocomplete="new-password" minlength="8" required>
+      </label>
+      <label class="field">
+        <span class="field__label">Повторіть новий пароль</span>
+        <input class="input" type="password" name="new_password_confirm" autocomplete="new-password" minlength="8" required>
+      </label>
+      <button class="button button--secondary" type="submit">Оновити пароль</button>
+    </form>
+    <form class="logout-form" method="post" action="/logout">
+      <button class="button button--ghost button--block" type="submit">{{ icon("logout", 18) }} Вийти з акаунта</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

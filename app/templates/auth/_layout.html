@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block body_class %}auth-body{% endblock %}
+{% block content %}
+<section class="auth">
+  <div class="auth__glow" aria-hidden="true"></div>
+  <div class="auth__card card">
+    <div class="auth__brand">
+      <span class="brand__logo brand__logo--lg">{{ icon("play", 22) }}</span>
+      <span class="brand__name">English<span class="brand__accent">daily</span></span>
+    </div>
+    <h1 class="auth__title">{% block auth_title %}{% endblock %}</h1>
+    <p class="auth__subtitle">{% block auth_subtitle %}{% endblock %}</p>
+    {% if errors %}
+    <div class="alert alert--error" role="alert">
+      {% for message in errors %}<div>{{ message }}</div>{% endfor %}
+    </div>
+    {% endif %}
+    {% block auth_form %}{% endblock %}
+    <p class="auth__footer">{% block auth_footer %}{% endblock %}</p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Реєстрація · English daily{% endblock %}
+{% block auth_title %}Створити акаунт{% endblock %}
+{% block auth_subtitle %}Почніть вивчати англійську щодня{% endblock %}
+{% block auth_form %}
+{% if is_registration_allowed %}
+<form class="form" method="post" action="/register">
+  <input type="hidden" name="timezone" value="UTC" data-browser-timezone>
+  <label class="field">
+    <span class="field__label">Логін</span>
+    <input class="input" name="username" value="{{ username or '' }}" autocomplete="username"
+           autocapitalize="none" autocorrect="off" spellcheck="false" pattern="[A-Za-z0-9_.\-]{3,32}"
+           title="3–32 символи: латиниця, цифри, _ . -" required autofocus>
+    <span class="field__hint">Латиниця, цифри, «_», «.», «-»</span>
+  </label>
+  <label class="field">
+    <span class="field__label">Пароль</span>
+    <input class="input" type="password" name="password" autocomplete="new-password" minlength="8" required>
+  </label>
+  <label class="field">
+    <span class="field__label">Повторіть пароль</span>
+    <input class="input" type="password" name="password_confirm" autocomplete="new-password" minlength="8" required>
+  </label>
+  <button class="button button--primary button--block" type="submit">Зареєструватися</button>
+</form>
+{% else %}
+<div class="empty-state empty-state--compact">
+  <p>Реєстрацію закрито адміністратором. Зверніться до нього, щоб отримати акаунт.</p>
+</div>
+{% endif %}
+{% endblock %}
+{% block auth_footer %}Вже маєте акаунт? <a href="/login">Увійти</a>{% endblock %}

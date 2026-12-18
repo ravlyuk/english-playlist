@@ -1,0 +1,34 @@
+[project]
+name = "english-playlist"
+version = "0.1.0"
+description = "Daily English lessons tracker for a YouTube playlist (FastAPI)"
+requires-python = ">=3.13"
+dependencies = [
+    "aiosqlite>=0.21",
+    "fastapi[standard]>=0.120",
+    "pwdlib[argon2]>=0.2.1",
+    "pydantic-settings>=2.10",
+    "pyjwt>=2.10",
+    "sqlalchemy[asyncio]>=2.0.40",
+    "yt-dlp>=2025.10.22",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4",
+    "pytest-asyncio>=1.2",
+    "ruff>=0.14",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]

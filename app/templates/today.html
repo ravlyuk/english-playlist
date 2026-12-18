@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/lesson_card.html" import lesson_card %}
+{% block title %}Сьогодні · English daily{% endblock %}
+{% block content %}
+{% set remaining_today = plan.target - plan.completed_today if plan.target > plan.completed_today else 0 %}
+{% set continue_lesson = (plan.lessons | rejectattr("is_completed") | first) or plan.next_lesson %}
+
+<header class="page-header">
+  <div>
+    <p class="eyebrow">{{ plan.local_date | long_date }}</p>
+    <h1 class="page-title">Сьогодні</h1>
+    {% if playlist_title %}
+    <p class="playlist-name" title="{{ playlist_title | readable }}">{{ playlist_title | readable }}</p>
+    {% endif %}
+  </div>
+</header>
+
+{% if overview.total_lessons == 0 %}
+<section class="card empty-state">
+  {% if is_sync_running %}
+    <div class="spinner" aria-hidden="true"></div>
+    <p>Завантажуємо уроки з плейлиста YouTube… Це займе до хвилини.</p>
+    <script>setTimeout(() => location.reload(), 5000)</script>
+  {% else %}
+    <p>Уроків ще немає.{% if sync_error %} Остання синхронізація завершилась помилкою: {{ sync_error }}{% endif %}</p>
+    <a class="button button--primary" href="/settings">Відкрити налаштування</a>
+  {% endif %}
+</section>
+{% else %}
+
+<section class="hero card {% if plan.is_goal_reached %}is-goal-reached{% endif %}">
+  {% set circumference = 326.73 %}
+  <div class="ring" role="img" aria-label="Переглянуто {{ plan.completed_today }} з {{ plan.target }}">
+    <svg viewBox="0 0 120 120">
+      <defs>
+        <linearGradient id="ring-gradient" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#22d3ee"/>
+        </linearGradient>
+      </defs>
+      <circle class="ring__track" cx="60" cy="60" r="52"/>
+      <circle class="ring__value" cx="60" cy="60" r="52"
+              stroke-dasharray="{{ circumference }}"
+              stroke-dashoffset="{{ circumference * (1 - plan.goal_ratio) }}"/>
+    </svg>
+    <div class="ring__label">
+      {% if plan.is_goal_reached %}<span class="ring__icon">{{ icon("trophy", 30) }}</span>{% endif %}
+      <strong>{{ plan.completed_today }}<span>/{{ plan.target }}</span></strong>
+    </div>
+  </div>
+  <div class="hero__content">
+    {% if plan.is_goal_reached %}
+      <h2 class="hero__title">Ціль на сьогодні досягнуто!</h2>
+      <p class="hero__text">Чудова робота. Наступні уроки чекатимуть на вас завтра — або продовжуйте зараз, якщо є бажання.</p>
+    {% else %}
+      <h2 class="hero__title">Ще {{ remaining_today }} {{ lessons_word(remaining_today) }} до цілі</h2>
+      <p class="hero__text">Урок зараховується після перегляду 95% відео або вручну.</p>
+    {% endif %}
+    {% if continue_lesson %}
+    <a class="button {% if plan.is_goal_reached %}button--ghost{% else %}button--primary{% endif %}" href="/watch/{{ continue_lesson.video.youtube_id }}">
+      {{ icon("play", 16) }}
+      {% if plan.is_goal_reached %}Ще один урок · №{{ continue_lesson.video.position }}
+      {% elif continue_lesson.is_started %}Продовжити урок №{{ continue_lesson.video.position }}
+      {% else %}Почати урок №{{ continue_lesson.video.position }}{% endif %}
+    </a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="stats">
+  <div class="stat card">
+    <span class="stat__icon stat__icon--accent">{{ icon("check-circle", 20) }}</span>
+    <div class="stat__grow">
+      <div class="stat__value">{{ overview.completed_lessons }} <span class="muted">/ {{ overview.total_lessons }}</span></div>
+      <div class="progress"><span style="width: {{ (overview.completion_ratio * 100) | round(1) }}%"></span></div>
+      <div class="stat__label">{{ (overview.completion_ratio * 100) | round(1) }}% курсу пройдено</div>
+    </div>
+  </div>
+  <div class="stat card">
+    <span class="stat__icon stat__icon--cyan">{{ icon("flag", 20) }}</span>
+    <div>
+      {% if overview.estimated_finish %}
+      <div class="stat__value">{{ overview.estimated_finish | short_date }}</div>
+      <div class="stat__label">фініш при {{ plan.target }} {{ lessons_word(plan.target) }}/день</div>
+      {% else %}
+      <div class="stat__value">Курс пройдено</div>
+      <div class="stat__label">усі уроки переглянуто</div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section__header">
+    <h2 class="section__title">Уроки на сьогодні</h2>
+    <a class="link-muted" href="/lessons">Усі уроки {{ icon("arrow-right", 16) }}</a>
+  </div>
+  {% if plan.lessons %}
+  <div class="lesson-grid">
+    {% for item in plan.lessons %}{{ lesson_card(item) }}{% endfor %}
+    {% if plan.is_goal_reached and plan.next_lesson %}{{ lesson_card(plan.next_lesson, is_bonus=True) }}{% endif %}
+  </div>
+  {% else %}
+  <div class="card empty-state empty-state--compact"><p>Усі уроки плейлиста переглянуто. Вітаємо!</p></div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <div class="section__header">
+    <h2 class="section__title">Останні 14 днів</h2>
+  </div>
+  {% set max_completed = [overview.history | map(attribute="completed") | max, plan.target] | max %}
+  <div class="history card">
+    {% for day in overview.history %}
+    <div class="history__day {% if day.is_goal_reached %}is-goal{% endif %} {% if loop.last %}is-today{% endif %}"
+         title="{{ day.local_date | short_date }}: {{ day.completed }} {{ lessons_word(day.completed) }}">
+      <div class="history__bar"><span style="height: {{ (day.completed / max_completed * 100) | round }}%"></span></div>
+      <span class="history__count">{{ day.completed or "" }}</span>
+      <span class="history__label">{{ day.local_date | weekday_short }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,31 @@
+{% from "partials/icons.html" import icon %}
+{% macro lesson_card(item, is_bonus=False) -%}
+{% set video = item.video %}
+<a class="lesson-card {% if item.is_completed %}is-completed{% elif item.is_started %}is-started{% endif %}" href="/watch/{{ video.youtube_id }}">
+  <div class="lesson-card__thumb">
+    <img src="{{ video.thumbnail_url }}" alt="" loading="lazy" width="320" height="180">
+    <span class="lesson-card__duration">{{ video.duration_seconds | duration }}</span>
+    {% if item.is_completed %}
+    <span class="lesson-card__done">{{ icon("check", 28) }}</span>
+    {% else %}
+    <span class="lesson-card__play">{{ icon("play", 22) }}</span>
+    {% endif %}
+    <span class="lesson-card__bar"><span style="width: {{ (item.coverage * 100) | round(1) }}%"></span></span>
+  </div>
+  <div class="lesson-card__body">
+    <div class="lesson-card__meta">
+      <span class="lesson-number">№{{ video.position }}</span>
+      {% if item.is_completed %}
+        <span class="chip chip--success">{{ icon("check", 14) }} Переглянуто</span>
+      {% elif item.is_started %}
+        <span class="chip chip--warning">{{ (item.coverage * 100) | round | int }}%</span>
+      {% elif is_bonus %}
+        <span class="chip chip--accent">{{ icon("sparkles", 14) }} Бонус</span>
+      {% else %}
+        <span class="chip">Новий</span>
+      {% endif %}
+    </div>
+    <h3 class="lesson-card__title" title="{{ video.title }}">{{ video.short_title }}</h3>
+  </div>
+</a>
+{%- endmacro %}

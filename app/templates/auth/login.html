@@ -1,0 +1,22 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Вхід · English daily{% endblock %}
+{% block auth_title %}З поверненням{% endblock %}
+{% block auth_subtitle %}Увійдіть, щоб продовжити щоденні уроки{% endblock %}
+{% block auth_form %}
+<form class="form" method="post" action="/login">
+  <input type="hidden" name="next_url" value="{{ next_url or '/' }}">
+  <label class="field">
+    <span class="field__label">Логін</span>
+    <input class="input" name="username" value="{{ username or '' }}" autocomplete="username"
+           autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus>
+  </label>
+  <label class="field">
+    <span class="field__label">Пароль</span>
+    <input class="input" type="password" name="password" autocomplete="current-password" required>
+  </label>
+  <button class="button button--primary button--block" type="submit">Увійти</button>
+</form>
+{% endblock %}
+{% block auth_footer %}
+  {% if is_registration_allowed %}Немає акаунта? <a href="/register">Створити</a>{% endif %}
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}Помилка {{ status_code }}{% endblock %}
+{% block content %}
+<section class="empty-state">
+  <div class="empty-state__code">{{ status_code }}</div>
+  <p>{{ message }}</p>
+  <a class="button button--primary" href="/">{{ icon("arrow-left", 18) }} На головну</a>
+</section>
+{% endblock %}
