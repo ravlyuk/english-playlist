@@ -14,6 +14,7 @@ from app.config import APP_DIR
 from app.database import init_db
 from app.dependencies import LoginRequiredError
 from app.routers import api, auth, pages
+from app.services.database_backup import keep_database_backed_up
 from app.services.playlist_sync import keep_playlist_synced
 from app.templating import render
 
@@ -24,10 +25,12 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     await init_db()
     sync_task = asyncio.create_task(keep_playlist_synced())
+    backup_task = asyncio.create_task(keep_database_backed_up())
     yield
-    sync_task.cancel()
-    with contextlib.suppress(asyncio.CancelledError):
-        await sync_task
+    for task in (sync_task, backup_task):
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
 
 
 app = FastAPI(title="English Playlist", lifespan=lifespan, docs_url="/api/docs", redoc_url=None)
