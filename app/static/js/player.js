@@ -43,6 +43,14 @@
   const savedRate = roundTenth(Number(config.playbackRate));
 
   let playbackRate = SPEEDS.includes(savedRate) ? savedRate : 1;
+  // YouTube on iPhone reports 1x when a lesson opens or ends. Keep the saved
+  // speed until the player has actually played at it, and ignore resets while paused.
+  let rateLockUntil = 0;
+  let hasMatchedSavedRate = false;
+
+  const lockPlaybackRate = () => {
+    rateLockUntil = performance.now() + 2500;
+  };
 
   const markSpeed = (rate) => {
     document.querySelectorAll("[data-rate]").forEach((button) => {
@@ -60,9 +68,21 @@
     }).catch(() => window.App.toast("Не вдалося зберегти швидкість", "error"));
   };
 
+  const enforcePlaybackRate = () => {
+    if (!player || typeof player.setPlaybackRate !== "function" || typeof player.getPlaybackRate !== "function") {
+      return;
+    }
+    if (roundTenth(player.getPlaybackRate()) !== playbackRate) {
+      player.setPlaybackRate(playbackRate);
+    }
+  };
+
   const applyPlaybackRate = (rate, { persist = false } = {}) => {
-    playbackRate = roundTenth(rate);
+    const nextRate = roundTenth(rate);
+    if (nextRate !== playbackRate) hasMatchedSavedRate = false;
+    playbackRate = nextRate;
     markSpeed(playbackRate);
+    lockPlaybackRate();
     if (player && typeof player.setPlaybackRate === "function") {
       player.setPlaybackRate(playbackRate);
     }
@@ -357,6 +377,7 @@
         onReady: () => {
           guardCaptions();
           applyPlaybackRate(playbackRate);
+          [300, 900, 1800].forEach((delay) => setTimeout(enforcePlaybackRate, delay));
           renderState();
           setInterval(tick, TICK_INTERVAL_MS);
           setInterval(flush, FLUSH_INTERVAL_MS);
@@ -364,16 +385,24 @@
         onPlaybackRateChange: (event) => {
           const tenths = Math.round(event.data * 10);
           const isExactTenth = Math.abs(event.data * 10 - tenths) <= 0.05;
-          if (isExactTenth && SPEEDS.includes(tenths / 10) && tenths !== Math.round(playbackRate * 10)) {
-            applyPlaybackRate(tenths / 10, { persist: true });
+          if (!isExactTenth || !SPEEDS.includes(tenths / 10)) return;
+          if (tenths === Math.round(playbackRate * 10)) {
+            hasMatchedSavedRate = true;
+            return;
           }
+          const isPlayingNow = player.getPlayerState() === YT.PlayerState.PLAYING;
+          if (!isPlayingNow || !hasMatchedSavedRate || performance.now() < rateLockUntil) {
+            if (isPlayingNow) enforcePlaybackRate();
+            return;
+          }
+          applyPlaybackRate(tenths / 10, { persist: true });
         },
         onApiChange: disableCaptions,
         onStateChange: (event) => {
           if (event.data === YT.PlayerState.PLAYING) {
-            if (roundTenth(player.getPlaybackRate()) !== playbackRate) {
-              player.setPlaybackRate(playbackRate);
-            }
+            lockPlaybackRate();
+            enforcePlaybackRate();
+            if (roundTenth(player.getPlaybackRate()) === playbackRate) hasMatchedSavedRate = true;
             if (!hasGuardedPlaybackCaptions) {
               hasGuardedPlaybackCaptions = true;
               guardCaptions();
