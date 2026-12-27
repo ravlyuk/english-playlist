@@ -370,6 +370,31 @@
   document.addEventListener("keydown", onSpace);
   document.addEventListener("keyup", onSpace);
 
+  const isControl = (element) => {
+    if (!(element instanceof Element)) return false;
+    return isTextEntry(element) || Boolean(element.closest("button, a, summary"));
+  };
+
+  const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+
+  const toggleFullscreen = () => {
+    const frame = document.querySelector(".player-frame");
+    if (!frame) return;
+    const active = fullscreenElement();
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    const enter = frame.requestFullscreen || frame.webkitRequestFullscreen;
+    const action = active ? exit?.call(document) : enter?.call(frame);
+    if (action && typeof action.catch === "function") action.catch(() => {});
+  };
+
+  const onEnter = (event) => {
+    if (event.code !== "Enter" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (isControl(event.target)) return;
+    event.preventDefault();
+    if (!event.repeat) toggleFullscreen();
+  };
+  document.addEventListener("keydown", onEnter);
+
   window.onYouTubeIframeAPIReady = () => {
     player = new YT.Player("player", {
       videoId: config.youtubeId,
