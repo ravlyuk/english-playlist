@@ -19,6 +19,8 @@
     nextButton: document.querySelector("[data-next-button]"),
     goalPill: document.querySelector("[data-goal-pill]"),
     goalText: document.querySelector("[data-goal-text]"),
+    debtPill: document.querySelector("[data-debt-pill]"),
+    debtText: document.querySelector("[data-debt-text]"),
     endedOverlay: document.querySelector("[data-ended-overlay]"),
     replayButton: document.querySelector("[data-replay]"),
   };
@@ -220,6 +222,10 @@
     }
     ui.goalText.textContent = `${state.today_completed}/${state.today_target}`;
     ui.goalPill.classList.toggle("is-done", state.is_goal_reached);
+    if (ui.debtPill && ui.debtText) {
+      ui.debtPill.hidden = !state.debt;
+      ui.debtText.textContent = String(state.debt || 0);
+    }
     renderProgress();
   };
 
@@ -229,7 +235,10 @@
     state = nextState;
     renderState();
     if (!wasGoalReached && state.is_goal_reached) {
-      window.App.toast("Ціль на сьогодні досягнуто! Можна відпочити", "success", 6000);
+      const goalMessage = state.debt
+        ? `Ціль на сьогодні досягнуто. Борг: ${state.debt}`
+        : "Ціль на сьогодні досягнуто! Можна відпочити";
+      window.App.toast(goalMessage, "success", 6000);
     } else if (!wasCompleted && state.is_completed) {
       window.App.toast(`Урок зараховано · сьогодні ${state.today_completed}/${state.today_target}`, "success");
     }

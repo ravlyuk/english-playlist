@@ -115,3 +115,4 @@ class ProgressState(BaseModel):
     today_completed: int
     today_target: int
     is_goal_reached: bool
+    debt: int = 0

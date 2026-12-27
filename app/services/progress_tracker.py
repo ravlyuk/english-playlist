@@ -5,7 +5,7 @@ from app.config import Settings
 from app.database import utc_now
 from app.models import CompletionMethod, User, Video, VideoProgress
 from app.schemas import ProgressReport, ProgressState
-from app.services.daily_plan import count_completed_today
+from app.services.daily_plan import count_completed_today, get_debt_balance
 from app.services.watch_segments import (
     close_finished_tail,
     coverage_ratio,
@@ -137,6 +137,7 @@ async def build_progress_state(
     watched_seconds = progress.watched_seconds if progress else 0.0
     is_completed = progress is not None and progress.is_completed
     completed_today = await count_completed_today(session, user)
+    debt = await get_debt_balance(session, user)
     return ProgressState(
         youtube_id=video.youtube_id,
         watched_seconds=watched_seconds,
@@ -149,4 +150,5 @@ async def build_progress_state(
         today_completed=completed_today,
         today_target=user.lessons_per_day,
         is_goal_reached=completed_today >= user.lessons_per_day,
+        debt=debt,
     )

@@ -1,6 +1,6 @@
 import math
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
@@ -42,7 +42,9 @@ class DailyPlan:
     local_date: date
     target: int
     lessons: list[LessonItem]
+    debt_lessons: list[LessonItem]
     completed_today: int
+    debt: int
     next_lesson: LessonItem | None
 
     @property
@@ -84,6 +86,31 @@ def get_local_day_bounds(timezone_name: str, now: datetime) -> tuple[date, datet
     day_start = datetime.combine(local_date, time.min, tzinfo=user_timezone)
     day_end = datetime.combine(local_date + timedelta(days=1), time.min, tzinfo=user_timezone)
     return local_date, day_start, day_end
+
+
+def debt_balance(
+    daily_completed: Mapping[date, int],
+    *,
+    start: date,
+    today: date,
+    quota: int,
+) -> int:
+    """Lessons owed for days with no study, minus lessons finished above the daily quota.
+
+    Today adds nothing until the day is over. Extra lessons today still pay the debt down.
+    The balance never goes below zero.
+    """
+    debt = 0
+    day = start
+    while day < today:
+        completed = daily_completed.get(day, 0)
+        if completed == 0:
+            debt += quota
+        elif completed > quota:
+            debt = max(debt - (completed - quota), 0)
+        day += timedelta(days=1)
+    extra_today = max(daily_completed.get(today, 0) - quota, 0)
+    return max(debt - extra_today, 0)
 
 
 def estimate_finish_date(
@@ -137,6 +164,30 @@ async def get_completed_between(
     return _to_lessons((await session.execute(statement)).all())
 
 
+async def completion_counts_by_day(session: AsyncSession, user: User) -> Counter[date]:
+    user_timezone = ZoneInfo(user.timezone)
+    completion_times = await session.scalars(
+        select(VideoProgress.completed_at).where(
+            VideoProgress.user_id == user.id,
+            VideoProgress.completed_at.is_not(None),
+        )
+    )
+    return Counter(
+        moment.astimezone(user_timezone).date() for moment in completion_times if moment is not None
+    )
+
+
+async def get_debt_balance(session: AsyncSession, user: User) -> int:
+    today = utc_now().astimezone(ZoneInfo(user.timezone)).date()
+    start = user.created_at.astimezone(ZoneInfo(user.timezone)).date()
+    return debt_balance(
+        await completion_counts_by_day(session, user),
+        start=start,
+        today=today,
+        quota=user.lessons_per_day,
+    )
+
+
 async def count_completed_today(session: AsyncSession, user: User) -> int:
     _, day_start, day_end = get_local_day_bounds(user.timezone, utc_now())
     return (
@@ -155,8 +206,9 @@ async def build_daily_plan(session: AsyncSession, user: User) -> DailyPlan:
     """Today's lessons = lessons finished today + the next unwatched ones up to the daily target."""
     local_date, day_start, day_end = get_local_day_bounds(user.timezone, utc_now())
     completed_today = await get_completed_between(session, user, day_start, day_end)
+    debt = await get_debt_balance(session, user)
     open_slots = max(user.lessons_per_day - len(completed_today), 0)
-    upcoming = await get_upcoming_lessons(session, user, limit=max(open_slots, 1))
+    upcoming = await get_upcoming_lessons(session, user, limit=max(open_slots + debt, 1))
 
     planned_upcoming = upcoming[:open_slots]
     lessons = sorted([*completed_today, *planned_upcoming], key=lambda item: item.video.position)
@@ -164,7 +216,9 @@ async def build_daily_plan(session: AsyncSession, user: User) -> DailyPlan:
         local_date=local_date,
         target=user.lessons_per_day,
         lessons=lessons,
+        debt_lessons=upcoming[open_slots : open_slots + debt],
         completed_today=len(completed_today),
+        debt=debt,
         next_lesson=upcoming[0] if upcoming else None,
     )
 

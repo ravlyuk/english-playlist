@@ -2,7 +2,7 @@ from datetime import UTC, date, datetime
 
 import pytest
 
-from app.services.daily_plan import estimate_finish_date, get_local_day_bounds
+from app.services.daily_plan import debt_balance, estimate_finish_date, get_local_day_bounds
 from app.services.lesson_titles import make_short_title
 from app.services.watch_segments import (
     close_finished_tail,
@@ -69,6 +69,39 @@ class TestDailyPlanHelpers:
         assert local_date == date(2026, 12, 19)
         assert start.astimezone(UTC) == datetime(2026, 12, 18, 17, 0, tzinfo=UTC)
         assert (end - start).total_seconds() == 24 * 3600
+
+    def test_a_day_without_lessons_adds_the_daily_quota(self) -> None:
+        today = date(2026, 12, 20)
+        completed = {date(2026, 12, 18): 3}
+        assert debt_balance(completed, start=date(2026, 12, 18), today=today, quota=3) == 3
+
+    def test_today_does_not_add_debt_before_the_day_ends(self) -> None:
+        today = date(2026, 12, 20)
+        assert debt_balance({}, start=today, today=today, quota=3) == 0
+
+    def test_extra_lessons_pay_the_debt_down(self) -> None:
+        completed = {
+            date(2026, 12, 18): 3,
+            date(2026, 12, 20): 5,
+        }
+        balance = debt_balance(
+            completed, start=date(2026, 12, 18), today=date(2026, 12, 20), quota=3
+        )
+        assert balance == 1
+
+    def test_debt_does_not_go_below_zero(self) -> None:
+        completed = {date(2026, 12, 18): 8}
+        balance = debt_balance(
+            completed, start=date(2026, 12, 18), today=date(2026, 12, 19), quota=3
+        )
+        assert balance == 0
+
+    def test_a_partial_day_does_not_add_debt(self) -> None:
+        completed = {date(2026, 12, 18): 1}
+        balance = debt_balance(
+            completed, start=date(2026, 12, 18), today=date(2026, 12, 19), quota=3
+        )
+        assert balance == 0
 
     def test_estimate_finish(self) -> None:
         today = date(2026, 12, 18)

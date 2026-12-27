@@ -2,7 +2,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import select
 
+from app.database import session_factory
+from app.models import User
 from app.services import daily_plan, progress_tracker
 from tests.conftest import VIDEO_DURATION_SECONDS
 
@@ -157,6 +160,32 @@ async def test_real_watching_completes_lesson_and_goal(
 
     today = await logged_in_client.get("/")
     assert "Ціль на сьогодні досягнуто" in today.text
+
+
+async def test_missed_day_adds_debt_and_extra_lessons_pay_it(
+    logged_in_client: AsyncClient, clock: FrozenClock
+) -> None:
+    async with session_factory() as session:
+        user = await session.scalar(select(User).where(User.username == "learner"))
+        assert user is not None
+        user.created_at = clock.now - timedelta(days=1)
+        await session.commit()
+
+    missed = await logged_in_client.get("/")
+    assert '3 <span class="muted">уроки</span>' in missed.text
+    assert "борг за дні без уроків" in missed.text
+
+    marked = None
+    for youtube_id in ("video00001", "video00002", "video00003", "video00004"):
+        marked = await logged_in_client.put(f"/api/videos/{youtube_id}/completion")
+        assert marked.status_code == 200
+    assert marked is not None
+    paid = marked.json()
+    assert paid["today_completed"] == 4
+    assert paid["debt"] == 2
+
+    page = await logged_in_client.get("/")
+    assert "Лишився борг: 2 уроки" in page.text
 
 
 async def test_manual_mark_and_reset(logged_in_client: AsyncClient) -> None:

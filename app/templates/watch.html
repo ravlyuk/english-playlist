@@ -7,9 +7,14 @@
 <div class="watch">
   <div class="watch__toolbar">
     <a class="link-muted" href="/">{{ icon("arrow-left", 18) }} Сьогодні</a>
-    <span class="goal-pill {% if state.is_goal_reached %}is-done{% endif %}" data-goal-pill>
-      {{ icon("today", 16) }} <span data-goal-text>{{ state.today_completed }}/{{ state.today_target }}</span>
-    </span>
+    <div class="watch__pills">
+      <span class="goal-pill {% if state.is_goal_reached %}is-done{% endif %}" data-goal-pill>
+        {{ icon("today", 16) }} <span data-goal-text>{{ state.today_completed }}/{{ state.today_target }}</span>
+      </span>
+      <span class="goal-pill goal-pill--debt" data-debt-pill {% if not state.debt %}hidden{% endif %}>
+        Борг <span data-debt-text>{{ state.debt }}</span>
+      </span>
+    </div>
   </div>
 
   <div class="player-shell">
@@ -86,5 +91,5 @@
 <script type="application/json" id="player-config">{{ player_config | tojson }}</script>
 {% endblock %}
 {% block scripts %}
-<script src="{{ url_for('static', path='js/player.js') }}?v=7" defer></script>
+<script src="{{ url_for('static', path='js/player.js') }}?v=8" defer></script>
 {% endblock %}

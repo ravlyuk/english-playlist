@@ -366,11 +366,15 @@ select.input {
 /* ---------- Today: stats ---------- */
 .stats { display: grid; gap: 12px; margin-top: 14px; }
 @media (min-width: 720px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 980px) { .stats { grid-template-columns: repeat(3, 1fr); } }
 .stat { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
 .stat__grow { flex: 1; min-width: 0; }
 .stat__icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0; }
 .stat__icon--accent { background: var(--accent-soft); color: #a78bfa; }
 .stat__icon--cyan { background: rgb(34 211 238 / 0.13); color: var(--accent-2); }
+.stat__icon--debt { background: rgb(251 191 36 / 0.14); color: #fbbf24; }
+.chip--debt { background: rgb(251 191 36 / 0.14); color: #fbbf24; }
+.goal-pill--debt { color: #fbbf24; }
 .stat__value { font-size: 18px; font-weight: 750; letter-spacing: -0.01em; }
 .stat__label { font-size: 14px; color: var(--text-muted); }
 
@@ -436,7 +440,8 @@ select.input {
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- Watch page ---------- */
-.watch__toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.watch__toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.watch__pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .goal-pill {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 6px 12px; border-radius: 999px;
@@ -609,6 +614,7 @@ select.input {
   .hero { animation: rise .55s ease .05s both; }
   .stats .stat { animation: rise .5s ease both; }
   .stats .stat:nth-child(2) { animation-delay: .12s; }
+  .stats .stat:nth-child(3) { animation-delay: .18s; }
   .section { animation: rise .55s ease .1s both; }
   .lesson-card { animation: rise .5s ease backwards; }
   .lesson-card:nth-child(2) { animation-delay: .06s; }
