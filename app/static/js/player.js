@@ -49,6 +49,9 @@
   // speed until the player has actually played at it, and ignore resets while paused.
   let rateLockUntil = 0;
   let hasMatchedSavedRate = false;
+  let hasForcedPlaybackRate = false;
+  let rateNudgeTimer = 0;
+  let isNudgingRate = false;
 
   const lockPlaybackRate = () => {
     rateLockUntil = performance.now() + 2500;
@@ -71,6 +74,7 @@
   };
 
   const enforcePlaybackRate = () => {
+    if (isNudgingRate) return;
     if (!player || typeof player.setPlaybackRate !== "function" || typeof player.getPlaybackRate !== "function") {
       return;
     }
@@ -83,12 +87,35 @@
     [0, 250, 700, 1400, 2200, 3500].forEach((delay) => setTimeout(enforcePlaybackRate, delay));
   };
 
+  // YouTube can show 1.3x while the video still plays at 1.0x. A real change
+  // appears only after the rate leaves the saved value and comes back.
+  const forcePlaybackRate = () => {
+    if (!player || typeof player.setPlaybackRate !== "function") return;
+    lockPlaybackRate();
+    window.clearTimeout(rateNudgeTimer);
+    if (playbackRate === 1) {
+      isNudgingRate = false;
+      player.setPlaybackRate(1);
+      return;
+    }
+    isNudgingRate = true;
+    player.setPlaybackRate(1);
+    rateNudgeTimer = window.setTimeout(() => {
+      isNudgingRate = false;
+      if (!player || typeof player.setPlaybackRate !== "function") return;
+      player.setPlaybackRate(playbackRate);
+      lockPlaybackRate();
+    }, 200);
+  };
+
   const applyPlaybackRate = (rate, { persist = false } = {}) => {
     const nextRate = roundTenth(rate);
     if (nextRate !== playbackRate) hasMatchedSavedRate = false;
     playbackRate = nextRate;
     markSpeed(playbackRate);
     lockPlaybackRate();
+    window.clearTimeout(rateNudgeTimer);
+    isNudgingRate = false;
     if (player && typeof player.setPlaybackRate === "function") {
       player.setPlaybackRate(playbackRate);
     }
@@ -440,7 +467,12 @@
         onStateChange: (event) => {
           if (event.data === YT.PlayerState.PLAYING) {
             lockPlaybackRate();
-            scheduleRateEnforce();
+            if (!hasForcedPlaybackRate) {
+              hasForcedPlaybackRate = true;
+              forcePlaybackRate();
+            } else {
+              scheduleRateEnforce();
+            }
             if (roundTenth(player.getPlaybackRate()) === playbackRate) hasMatchedSavedRate = true;
             if (!hasGuardedPlaybackCaptions) {
               hasGuardedPlaybackCaptions = true;
