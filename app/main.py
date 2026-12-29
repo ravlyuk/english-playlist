@@ -65,12 +65,31 @@ async def handle_http_error(request: Request, error: HTTPException) -> Response:
     )
 
 
+def cache_control_for(path: str, *, has_version: bool, status_code: int) -> str:
+    """Cache fingerprinted static files, and never cache pages or API replies.
+
+    Watch progress, the daily plan and the login session change while the site
+    is open, so HTML and JSON stay uncached. CSS and JS URLs already carry a
+    version, so a long cache is safe: a new deploy changes the query string.
+    """
+    if status_code != 200 or not path.startswith("/static/"):
+        return "no-store"
+    if has_version:
+        return "public, max-age=31536000, immutable"
+    return "public, max-age=86400, must-revalidate"
+
+
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next) -> Response:  # type: ignore[no-untyped-def]
     response: Response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers["Cache-Control"] = cache_control_for(
+        request.url.path,
+        has_version=bool(request.query_params.get("v")),
+        status_code=response.status_code,
+    )
     return response
 
 
