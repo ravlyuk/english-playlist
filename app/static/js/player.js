@@ -79,6 +79,10 @@
     }
   };
 
+  const scheduleRateEnforce = () => {
+    [0, 250, 700, 1400, 2200, 3500].forEach((delay) => setTimeout(enforcePlaybackRate, delay));
+  };
+
   const applyPlaybackRate = (rate, { persist = false } = {}) => {
     const nextRate = roundTenth(rate);
     if (nextRate !== playbackRate) hasMatchedSavedRate = false;
@@ -308,6 +312,7 @@
 
   const tick = () => {
     if (!isPlaying()) return;
+    enforcePlaybackRate();
     tracker.sample(player.getCurrentTime(), player.getPlaybackRate());
     renderProgress();
   };
@@ -411,7 +416,7 @@
         onReady: () => {
           guardCaptions();
           applyPlaybackRate(playbackRate);
-          [300, 900, 1800].forEach((delay) => setTimeout(enforcePlaybackRate, delay));
+          scheduleRateEnforce();
           renderState();
           setInterval(tick, TICK_INTERVAL_MS);
           setInterval(flush, FLUSH_INTERVAL_MS);
@@ -426,7 +431,7 @@
           }
           const isPlayingNow = player.getPlayerState() === YT.PlayerState.PLAYING;
           if (!isPlayingNow || !hasMatchedSavedRate || performance.now() < rateLockUntil) {
-            if (isPlayingNow) enforcePlaybackRate();
+            enforcePlaybackRate();
             return;
           }
           applyPlaybackRate(tenths / 10, { persist: true });
@@ -435,7 +440,7 @@
         onStateChange: (event) => {
           if (event.data === YT.PlayerState.PLAYING) {
             lockPlaybackRate();
-            enforcePlaybackRate();
+            scheduleRateEnforce();
             if (roundTenth(player.getPlaybackRate()) === playbackRate) hasMatchedSavedRate = true;
             if (!hasGuardedPlaybackCaptions) {
               hasGuardedPlaybackCaptions = true;
