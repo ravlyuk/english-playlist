@@ -1,50 +1,63 @@
 {% from "partials/icons.html" import icon %}
 <!doctype html>
-<html lang="uk">
+<html lang="uk" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b0d12">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#141421">
+  <script>
+    try {
+      if (localStorage.getItem("theme") === "light") {
+        document.documentElement.dataset.theme = "light";
+        document.querySelector('meta[name="theme-color"]').content = "#f7f7fc";
+      }
+    } catch {}
+  </script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="English">
   <title>{% block title %}English по плейлисту{% endblock %}</title>
-  <link rel="manifest" href="{{ url_for('static', path='manifest.webmanifest') }}?v=1">
+  <link rel="manifest" href="{{ url_for('static', path='manifest.webmanifest') }}?v=3">
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', path='icons/icon.svg') }}?v=1">
   <link rel="apple-touch-icon" href="{{ url_for('static', path='icons/apple-touch-icon.png') }}?v=1">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=13">
+  <link rel="stylesheet" href="{{ url_for('static', path='fonts/onest.css') }}?v=1">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=15">
   {% block head %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}">
-  {% if user %}
+<body class="{{ 'signed-in' if user else 'guest' }}">
+  <a class="skip-link" href="#main">До вмісту</a>
   <header class="topbar">
     <div class="topbar__inner">
-      <a class="brand" href="/">
-        <span class="brand__logo">{{ icon("play", 16) }}</span>
-        <span class="brand__name">English<span class="brand__accent">daily</span></span>
+      <a class="brand" href="/" lang="en">
+        <img src="{{ url_for('static', path='icons/icon.svg') }}?v=1" width="36" height="36" alt="">
+        <span>English <span class="brand__accent">daily</span></span>
       </a>
+      {% if user %}
       {% set tabs = [("today", "/", "Сьогодні", "today"), ("lessons", "/lessons", "Уроки", "list"), ("settings", "/settings", "Налаштування", "settings")] %}
       <nav class="topnav" aria-label="Головне меню">
         {% for key, href, label, icon_name in tabs %}
-        <a class="topnav__link {% if active_tab == key %}is-active{% endif %}" href="{{ href }}">{{ icon(icon_name, 18) }}<span>{{ label }}</span></a>
+        <a href="{{ href }}" {% if active_tab == key %}aria-current="page"{% endif %}>{{ icon(icon_name) }}<span>{{ label }}</span></a>
         {% endfor %}
       </nav>
-      <form class="topbar__logout" method="post" action="/logout">
-        <span class="topbar__user">{{ icon("user", 16) }} {{ user.username }}</span>
-        <button class="icon-button" type="submit" title="Вийти" aria-label="Вийти">{{ icon("logout", 18) }}</button>
-      </form>
+      {% endif %}
+      <div class="topbar__actions">
+        <button class="icon-button theme-toggle" type="button" aria-label="Темна тема" aria-pressed="true"
+                title="Темна тема" data-theme-toggle hidden>{{ icon("moon") }}{{ icon("sun") }}</button>
+        {% if user %}
+        <a class="profile" href="/settings" aria-label="Акаунт: {{ user.username }}" title="{{ user.username }}">
+          <span class="avatar" aria-hidden="true">{{ user.username[0] | upper }}</span>
+          <span class="profile__name">{{ user.username }}</span>
+        </a>
+        <form method="post" action="/logout">
+          <button class="icon-button" type="submit" title="Вийти" aria-label="Вийти">{{ icon("logout") }}</button>
+        </form>
+        {% endif %}
+      </div>
     </div>
   </header>
-  <nav class="tabbar" aria-label="Навігація">
-    {% for key, href, label, icon_name in tabs %}
-    <a class="tabbar__link {% if active_tab == key %}is-active{% endif %}" href="{{ href }}">{{ icon(icon_name, 22) }}<span>{{ label }}</span></a>
-    {% endfor %}
-  </nav>
-  {% endif %}
 
-  <main class="page {% block page_class %}{% endblock %}">
+  <main id="main" class="page {% block page_class %}{% endblock %}">
     {% if notice %}
     <div class="notice notice--{{ notice[0] }}" role="status" data-autohide>{{ notice[1] }}</div>
     {% endif %}
@@ -52,7 +65,7 @@
   </main>
 
   <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
-  <script src="{{ url_for('static', path='js/app.js') }}?v=2" defer></script>
+  <script src="{{ url_for('static', path='js/app.js') }}?v=3" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

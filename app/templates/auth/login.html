@@ -1,4 +1,6 @@
 {% extends "auth/_layout.html" %}
+{% from "partials/controls.html" import password_field %}
+{% from "partials/icons.html" import icon %}
 {% block title %}Вхід · English daily{% endblock %}
 {% block auth_title %}З поверненням{% endblock %}
 {% block auth_subtitle %}Увійдіть, щоб продовжити щоденні уроки{% endblock %}
@@ -10,13 +12,10 @@
     <input class="input" name="username" value="{{ username or '' }}" autocomplete="username"
            autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus>
   </label>
-  <label class="field">
-    <span class="field__label">Пароль</span>
-    <input class="input" type="password" name="password" autocomplete="current-password" required>
-  </label>
-  <button class="button button--primary button--block" type="submit">Увійти</button>
+  {{ password_field("password", "Пароль") }}
+  <button class="button button--primary" type="submit">Увійти {{ icon("arrow-right", 18) }}</button>
 </form>
 {% endblock %}
 {% block auth_footer %}
-  {% if is_registration_allowed %}Немає акаунта? <a href="/register">Створити</a>{% endif %}
+  {% if is_registration_allowed %}Немає акаунта? <a href="/register">Зареєструватися</a>{% endif %}
 {% endblock %}

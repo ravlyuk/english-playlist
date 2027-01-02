@@ -1,0 +1,32 @@
+{% from "partials/icons.html" import icon %}
+
+{% macro password_field(name, label, is_new=False, hint="") -%}
+<div class="field">
+  <label class="field__label" for="{{ name }}">{{ label }}</label>
+  <div class="password">
+    <input class="input" id="{{ name }}" name="{{ name }}" type="password" required
+           {% if is_new %}minlength="8" autocomplete="new-password"{% else %}autocomplete="current-password"{% endif %}>
+    <button type="button" class="icon-button" aria-controls="{{ name }}" aria-label="Показати пароль"
+            data-password-toggle hidden>{{ icon("eye") }}{{ icon("eye-off") }}</button>
+  </div>
+  {% if hint %}<span class="field__hint">{{ hint }}</span>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro speed_options(rate, label_id) -%}
+<div class="speed__options" role="group" aria-labelledby="{{ label_id }}">
+  {% for value, label in playback_rates %}
+    {% set active = value == rate | round(1) %}
+    <button class="speed__option{% if active %} is-active{% endif %}" type="button"
+            data-rate="{{ value }}" aria-pressed="{{ 'true' if active else 'false' }}">{{ label }}</button>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro form_errors(messages) -%}
+{% if messages %}
+<div class="alert alert--error" role="alert" tabindex="-1">
+  {% for message in messages %}<div>{{ message }}</div>{% endfor %}
+</div>
+{% endif %}
+{%- endmacro %}

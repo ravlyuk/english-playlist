@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" fill="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#b8adff"/><stop offset=".48" stop-color="#f5c4df"/>
+      <stop offset=".77" stop-color="#ffdfa4"/>
+    </linearGradient>
+    <linearGradient id="haze">
+      <stop stop-color="#ede9ff"/><stop offset=".4" stop-color="#ede9ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="water" x2="1" y2=".1">
+      <stop stop-color="#9894e9"/><stop offset=".52" stop-color="#ffc7c4"/>
+      <stop offset=".75" stop-color="#b88ada"/><stop offset="1" stop-color="#7162be"/>
+    </linearGradient>
+    <pattern id="windows" width="8" height="19" patternUnits="userSpaceOnUse">
+      <path d="M1 17V6l3-4 2 4v11" fill="#423683"/>
+      <path d="M2 16V7l1-2v11" fill="#ffc59d"/>
+    </pattern>
+    <pattern id="rail" width="6" height="8" patternUnits="userSpaceOnUse">
+      <path d="M1 8V2h4v6" stroke="#443782" stroke-width="1.5"/>
+    </pattern>
+    <g id="spokes" stroke="currentColor" stroke-width=".8">
+      <path d="M0 0v-68M0 0l17.6-65.7M0 0l34-58.9"/>
+      <g fill="currentColor">
+        <ellipse cy="-71" rx="5" ry="3"/><ellipse cy="-71" rx="5" ry="3" transform="rotate(15)"/>
+        <ellipse cy="-71" rx="5" ry="3" transform="rotate(30)"/>
+      </g>
+    </g>
+    <g id="steeple">
+      <path fill="#544194" d="M0 99V33l3-14 2 9h10l2-9 3 14v66"/>
+      <path fill="#8062c4" d="M3 32l7-28 7 28M1 38h12v61H1z"/>
+      <path stroke="#4c358c" stroke-width="2" d="M0 36h20M4 42v40m4-40v40m-8 4h20M10 0v15"/>
+    </g>
+    <g id="arch">
+      <path fill="#473989" d="M0 0h152v33h-8C138 4 13 3 8 33H0z"/>
+      <path stroke="#8c70c8" stroke-width="2" d="M5 30Q16 6 76 6t71 24"/>
+      <path fill="#302963" d="M-6 27H6l4 10H-10z"/>
+    </g>
+    <g id="light">
+      <path stroke="#392c74" stroke-width="2" d="M0 0v-23m-2 23v-5h4v5"/>
+      <path fill="#392c74" d="M-3-21l-2-8 5-5 5 5-2 8z"/>
+      <path fill="#ffe0a1" d="M-2-28h4l-1 5h-2z"/>
+    </g>
+    <path id="bird" d="M0 0q7-1 10 5 2-7 10-9" stroke="#514198" stroke-width="2" stroke-linecap="round"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h760v280H0z"/>
+  <circle cx="411" cy="146" r="70" fill="#fff4d9" opacity=".24"/>
+  <circle cx="411" cy="146" r="54" fill="#fff7ce"/>
+  <g fill="#fff6ee" opacity=".6">
+    <path d="M49 97h179q-5-10-23-9-4-26-30-18-20-44-54-6-19-4-28 18-31-1-44 15M571 90h186q-10-16-34-13-4-20-21-19-34-54-67 0-27-3-31 19-21-2-33 13"/>
+    <path d="M314 51h88q-7-6-18-5-11-17-23-8-23-10-31 8-11-2-16 5m79 66h85q-9-8-29-6-6-12-21-5-25-1-35 11"/>
+  </g>
+  <use href="#bird" transform="translate(418 64) rotate(-9)"/>
+  <use href="#bird" transform="translate(450 47) scale(.65)"/>
+  <use href="#bird" transform="translate(383 79) scale(.55)"/>
+  <path fill="#bc91cf" d="M0 220v-64h138v20h45v-38h22v29h48v-10h51v25h34v-16h19v-15h10v12h17v22h14v-13h9l11-34 6 34h14v-13h15v-9h12v28h49v-30h64v-23h58v-18h18v47h60v-20h46v86z"/>
+  <!-- London Eye -->
+  <g transform="translate(284 146)" color="#8165c1">
+    <circle r="68" stroke="currentColor" stroke-width="2.5"/>
+    <circle r="64" stroke="currentColor"/>
+    <use href="#spokes"/><use href="#spokes" transform="rotate(45)"/>
+    <use href="#spokes" transform="rotate(90)"/><use href="#spokes" transform="rotate(135)"/>
+    <use href="#spokes" transform="rotate(180)"/><use href="#spokes" transform="rotate(225)"/>
+    <use href="#spokes" transform="rotate(270)"/><use href="#spokes" transform="rotate(315)"/>
+    <path d="M-30 73L0 0l26 73" stroke="currentColor" stroke-width="6"/>
+    <circle r="7" fill="#7154b2"/>
+  </g>
+  <path fill="#9276cb" d="M0 230v-43h153l17-20h37v21h28v-14h23v26h40v-18h12v-7h12v11h14v-9h30v17h37v-10h41v-11h35v44h281v13z"/>
+  <!-- Westminster -->
+  <path fill="#6952af" d="M442 222v-50h34l11-16h105l6-15h27v-12h35v15h14v-24h86v102z"/>
+  <path fill="url(#windows)" d="M447 175h144v46H447zm124-26h189v72H571z"/>
+  <path stroke="#453887" stroke-width="4" d="M572 147h188m-188 19h188m-188 19h188m-318-12h123"/>
+  <use href="#steeple" transform="translate(457 136) scale(.8)"/>
+  <use href="#steeple" x="568" y="108"/>
+  <use href="#steeple" x="612" y="92"/>
+  <use href="#steeple" transform="translate(656 115) scale(.8)"/>
+  <use href="#steeple" transform="translate(701 73) scale(1.45)"/>
+  <!-- Elizabeth Tower -->
+  <g transform="translate(527 0)">
+    <path fill="#473783" d="M-24 218V93h48v125z"/>
+    <path fill="#a579cb" d="M-22 218V93h33v125z"/>
+    <path stroke="#5e429e" stroke-width="3" d="M-17 126v82m6-82v82m6-82v82m6-82v82m6-82v82"/>
+    <path stroke="#f4b2ad" stroke-width="2" d="M-20 125v82m6-82v82m6-82v82m6-82v82"/>
+    <path fill="#392f75" d="M-27 123v-6h54v6zm0-42h54v5h-54zm2 65h50v4h-50zm0 30h50v4h-50z"/>
+    <path fill="#6950ad" d="M-26 86h38v31h-38z"/>
+    <circle cx="-7" cy="101.5" r="14" fill="#fff1bf" stroke="#473379" stroke-width="2"/>
+    <circle cx="-7" cy="101.5" r="11" stroke="#8b5d91" stroke-width="2.5" stroke-dasharray="1 4.76"/>
+    <path stroke="#392e74" stroke-width="2" stroke-linecap="round" d="M-13 98l6 4 5-8"/>
+    <ellipse cx="19" cy="101" rx="4" ry="13" fill="#ffce95"/>
+    <path fill="#41347e" d="M-26 81l4-17 3 7 9-15V43L0 15l10 28v13l9 15 3-7 4 17z"/>
+    <path fill="#8663bd" d="M-19 77l10-20h10l9 20zm10-35L0 15 1 42z"/>
+    <path stroke="#483375" stroke-width="2" d="M0 8v19m-12 17h24m-24 11h24"/>
+    <path stroke="#ffc29c" stroke-width="2" d="M-6 46v7m4-7v7m4-7v7"/>
+  </g>
+  <path fill="#54459d" d="M0 220v-26h142q13-36 38-14 23-45 45 13 25-22 43 9h329q16-20 28-10 15-39 42-18 20-34 52-9 9-18 41-21v76z"/>
+  <path fill="url(#water)" d="M0 214h760v66H0z"/>
+  <path stroke="#ffe0bc" stroke-width="3" stroke-linecap="round" d="M366 244h66m-78 6h48m15 1h31m-59 6h36m-67 7h45m-28 8h51m10-9h20m-192-7h27m-88 13h43"/>
+  <path stroke="#7562bd" stroke-width="3" stroke-linecap="round" d="M478 262h98m-62 8h95m-57 7h24m-93-3h18m126-12h109m-94 9h51m-418-8h51m-36 11h22m-176-12h95"/>
+  <!-- Westminster Bridge -->
+  <g transform="translate(0 219)">
+    <use href="#arch" x="30"/><use href="#arch" x="182"/><use href="#arch" x="334"/>
+    <use href="#arch" x="486"/><use href="#arch" x="638"/>
+    <path fill="url(#rail)" d="M0-19h760v8H0z"/>
+    <path fill="#3d327d" d="M0-12h760V1H0z"/>
+    <path stroke="#b392e8" stroke-width="2" d="M0-8h760"/>
+    <use href="#light" x="182" y="-12"/><use href="#light" x="334" y="-12"/>
+    <use href="#light" x="486" y="-12"/><use href="#light" x="638" y="-12"/>
+  </g>
+  <g transform="translate(373 165)">
+    <rect width="72" height="38" rx="5" fill="#ed5363"/>
+    <path fill="#b43362" d="M59 0h8q5 0 5 5v29q0 4-5 4h-8z"/>
+    <path fill="#493579" d="M4 5h51v10H4zm0 15h51v10H4zm59-15h7v10h-7zm0 15h7v14h-7z"/>
+    <path stroke="#ff7d78" stroke-width="2" d="M14 4v27M25 4v27M36 4v27M47 4v27"/>
+    <circle cx="12" cy="38" r="5" fill="#302862"/><circle cx="52" cy="38" r="5" fill="#302862"/>
+    <path stroke="#ffdfa4" stroke-width="2" d="M4 17.5h51M1 33h5"/>
+  </g>
+  <path fill="url(#haze)" d="M0 0h760v280H0z"/>
+</svg>

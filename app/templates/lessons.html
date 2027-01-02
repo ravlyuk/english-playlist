@@ -1,68 +1,55 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon %}
+{% from "partials/lesson_card.html" import lesson_card %}
 {% block title %}Усі уроки · English daily{% endblock %}
 {% macro pagination() -%}
+{% if pages_count > 1 %}
 <nav class="pagination" aria-label="Сторінки">
-  <a class="icon-button {% if current_page <= 1 %}is-disabled{% endif %}" href="?page={{ current_page - 1 }}" aria-label="Попередня">{{ icon("arrow-left", 18) }}</a>
-  <span class="pagination__info">Сторінка {{ current_page }} з {{ pages_count }}</span>
-  <a class="icon-button {% if current_page >= pages_count %}is-disabled{% endif %}" href="?page={{ current_page + 1 }}" aria-label="Наступна">{{ icon("arrow-right", 18) }}</a>
+  {% for offset, direction, label in [(-1, "left", "Попередня"), (1, "right", "Наступна")] %}
+    {% set target = current_page + offset %}
+    <a class="icon-button" {% if 1 <= target <= pages_count %}href="?page={{ target }}"{% else %}aria-disabled="true"{% endif %}
+       aria-label="{{ label }}">{{ icon("arrow-" ~ direction, 18) }}</a>
+    {% if loop.first %}<span>{{ current_page }} з {{ pages_count }}</span>{% endif %}
+  {% endfor %}
 </nav>
+{% endif %}
 {%- endmacro %}
 {% block content %}
-<header class="page-header page-header--row">
-  <div>
-    <p class="eyebrow">Плейлист · {{ total_lessons }} {{ lessons_word(total_lessons) }}</p>
-    <h1 class="page-title">Усі уроки</h1>
-  </div>
+<header class="page-header library-header">
+  <h1>Усі уроки <span class="muted">{{ total_lessons }}</span></h1>
+  {% if total_lessons %}
   <form class="jump-form" method="get" action="/lessons">
-    <input class="input input--compact" type="number" name="jump" min="1" max="{{ total_lessons }}" placeholder="№ уроку" inputmode="numeric" aria-label="Перейти до уроку">
-    <button class="icon-button" type="submit" aria-label="Перейти">{{ icon("search", 18) }}</button>
+    {{ icon("search", 18) }}
+    <input class="input" type="number" name="jump" min="1" max="{{ total_lessons }}" placeholder="№ уроку"
+           inputmode="numeric" aria-label="Номер уроку" required>
+    <button class="button button--primary" type="submit">Перейти</button>
   </form>
+  {% endif %}
 </header>
 
-{% if next_position %}
-<a class="link-muted next-link" href="/lessons#lesson-{{ next_position }}">{{ icon("play", 14) }} Наступний до перегляду: №{{ next_position }}</a>
-{% endif %}
-
-{{ pagination() }}
-
-<ol class="lesson-list card">
-  {% for item in lessons %}
-  {% set video = item.video %}
-  {% set is_before_start = video.position < user.start_position and not item.is_completed %}
-  <li id="lesson-{{ video.position }}"
-      class="lesson-row {% if item.is_completed or is_before_start %}is-completed{% endif %} {% if video.position == focus_position %}is-focused{% endif %}"
-      data-lesson-row data-youtube-id="{{ video.youtube_id }}">
-    <a class="lesson-row__link" href="/watch/{{ video.youtube_id }}">
-      <span class="lesson-row__number">{{ video.position }}</span>
-      <span class="lesson-row__thumb">
-        <img src="{{ video.thumbnail_url }}" alt="" loading="lazy" width="120" height="68">
-        {% if item.is_started and not item.is_completed %}
-        <span class="lesson-card__bar"><span style="width: {{ (item.coverage * 100) | round(1) }}%"></span></span>
-        {% endif %}
-      </span>
-      <span class="lesson-row__text">
-        <span class="lesson-row__title" title="{{ video.title }}">{{ video.short_title }}</span>
-        <span class="lesson-row__meta">
-          {{ video.duration_seconds | duration }}
-          {% if is_before_start %} · пройдено раніше
-          {% elif item.is_completed %} · переглянуто
-          {% elif item.is_started %} · {{ (item.coverage * 100) | round | int }}%{% endif %}
-        </span>
-      </span>
-    </a>
-    {% if is_before_start %}
-    <span class="check-toggle is-checked is-static" title="До поточного уроку з налаштувань">{{ icon("check", 18) }}</span>
+{% if lessons %}
+<section class="library card" aria-label="Плейлист">
+  <div class="section-heading">
+    {% if next_position %}
+    <a class="link" href="/lessons">{{ icon("target", 17) }} До наступного уроку</a>
     {% else %}
-    <button class="check-toggle {% if item.is_completed %}is-checked{% endif %}" type="button" data-toggle-completion
-            aria-pressed="{{ 'true' if item.is_completed else 'false' }}"
-            title="{{ 'Скасувати відмітку' if item.is_completed else 'Позначити переглянутим' }}">
-      {{ icon("check", 18) }}
-    </button>
+    <span class="chip chip--success">{{ icon("check", 16) }} Курс пройдено</span>
     {% endif %}
-  </li>
-  {% endfor %}
-</ol>
-
-{{ pagination() }}
+    {{ pagination() }}
+  </div>
+  <ol class="lesson-list">
+    {% for item in lessons %}
+      {{ lesson_card(item, is_current=item.video.position == focus_position, can_mark=True,
+                     is_previous=item.video.position < user.start_position and not item.is_completed) }}
+    {% endfor %}
+  </ol>
+  {{ pagination() }}
+</section>
+{% else %}
+<section class="card empty-state">
+  {{ icon("list", 36) }}
+  <h2>Уроків ще немає</h2>
+  <a class="button button--primary" href="/settings#playlist">Налаштувати плейлист</a>
+</section>
+{% endif %}
 {% endblock %}

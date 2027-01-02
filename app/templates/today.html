@@ -3,138 +3,118 @@
 {% from "partials/lesson_card.html" import lesson_card %}
 {% block title %}Сьогодні · English daily{% endblock %}
 {% block content %}
-{% set remaining_today = plan.target - plan.completed_today if plan.target > plan.completed_today else 0 %}
-{% set continue_lesson = (plan.lessons | rejectattr("is_completed") | first) or plan.next_lesson %}
-
 <header class="page-header">
-  <div>
-    <p class="eyebrow">{{ plan.local_date | long_date }}</p>
-    <h1 class="page-title">Сьогодні</h1>
-    {% if playlist_title %}
-    <p class="playlist-name" title="{{ playlist_title | readable }}">{{ playlist_title | readable }}</p>
-    {% endif %}
-  </div>
+  <h1>Сьогодні</h1>
+  <time datetime="{{ plan.local_date.isoformat() }}">{{ icon("today", 18) }} {{ plan.local_date | long_date }}</time>
 </header>
 
-{% if overview.total_lessons == 0 %}
-<section class="card empty-state">
+{% if not overview.total_lessons %}
+<section class="card empty-state" role="status">
   {% if is_sync_running %}
     <div class="spinner" aria-hidden="true"></div>
-    <p>Завантажуємо уроки з плейлиста YouTube… Це займе до хвилини.</p>
+    <h2>Завантажуємо уроки з YouTube…</h2>
+    <p>Це може зайняти до хвилини. Сторінка оновиться автоматично.</p>
     <script>setTimeout(() => location.reload(), 5000)</script>
   {% else %}
-    <p>Уроків ще немає.{% if sync_error %} Остання синхронізація завершилась помилкою: {{ sync_error }}{% endif %}</p>
-    <a class="button button--primary" href="/settings">Відкрити налаштування</a>
+    {{ icon("list", 36) }}
+    <h2>Уроків ще немає</h2>
+    <p>{% if sync_error %}Не вдалося оновити плейлист: {{ sync_error }}{% else %}Додайте плейлист YouTube в налаштуваннях.{% endif %}</p>
+    <a class="button button--primary" href="/settings#playlist">Відкрити налаштування</a>
   {% endif %}
 </section>
 {% else %}
-
-<section class="hero card {% if plan.is_goal_reached %}is-goal-reached{% endif %}">
-  {% set circumference = 326.73 %}
-  <div class="ring" role="img" aria-label="Переглянуто {{ plan.completed_today }} з {{ plan.target }}">
-    <svg viewBox="0 0 120 120">
-      <circle class="ring__track" cx="60" cy="60" r="52"/>
-      <circle class="ring__value" cx="60" cy="60" r="52"
-              stroke-dasharray="{{ circumference }}"
-              stroke-dashoffset="{{ circumference * (1 - plan.goal_ratio) }}"
-              style="--ring-offset: {{ circumference * (1 - plan.goal_ratio) }}"/>
-    </svg>
-    {% if plan.is_goal_reached %}
-    <span class="ring__badge">{{ icon("trophy", 15) }}</span>
-    {% endif %}
-    <div class="ring__label">
-      <strong>{{ plan.completed_today }}<span>/{{ plan.target }}</span></strong>
-    </div>
-  </div>
+{% set next = plan.next_lesson %}
+{% set remaining = plan.target - plan.completed_today %}
+<section class="hero">
   <div class="hero__content">
-    {% if plan.is_goal_reached and plan.debt %}
-      <h2 class="hero__title">Ціль на сьогодні досягнуто</h2>
-      <p class="hero__text">Лишився борг: {{ plan.debt }} {{ lessons_word(plan.debt) }}. Кожен урок понад сьогоднішню норму зменшує його.</p>
-    {% elif plan.is_goal_reached %}
-      <h2 class="hero__title">Ціль на сьогодні досягнуто!</h2>
-      <p class="hero__text">Чудова робота. Наступні уроки чекатимуть на вас завтра — або продовжуйте зараз, якщо є бажання.</p>
+    <div class="goal-label">{{ icon("trophy" if plan.is_goal_reached else "target") }} Денна ціль
+      <strong>{{ plan.completed_today }} / {{ plan.target }}</strong>
+    </div>
+    <h2>
+      {% if not next %}Курс пройдено!
+      {% elif plan.is_goal_reached %}Ціль на сьогодні досягнуто!
+      {% else %}Ще {{ remaining }} {{ lessons_word(remaining) }} до цілі{% endif %}
+    </h2>
+    <div class="progress goal-progress" style="--steps: {{ plan.target if plan.target <= 12 else 1 }}">
+      <span style="width: {{ plan.goal_ratio * 100 }}%"></span>
+    </div>
+    {% if not next %}
+      <p>Вітаємо! Ви переглянули всі уроки плейлиста.</p>
+      <a class="button button--primary" href="/lessons">{{ icon("list", 18) }} Повторити уроки</a>
     {% else %}
-      <h2 class="hero__title">Ще {{ remaining_today }} {{ lessons_word(remaining_today) }} до цілі</h2>
-      <p class="hero__text">Урок зараховується після перегляду 95% відео або вручну.</p>
-    {% endif %}
-    {% if continue_lesson %}
-    <a class="button {% if plan.is_goal_reached %}button--ghost{% else %}button--primary{% endif %}" href="/watch/{{ continue_lesson.video.youtube_id }}">
-      {{ icon("play", 16) }}
-      {% if plan.debt and plan.is_goal_reached %}Закрити борг · №{{ continue_lesson.video.position }}
-      {% elif plan.is_goal_reached %}Ще один урок · №{{ continue_lesson.video.position }}
-      {% elif continue_lesson.is_started %}Продовжити урок №{{ continue_lesson.video.position }}
-      {% else %}Почати урок №{{ continue_lesson.video.position }}{% endif %}
-    </a>
+      {% if plan.is_goal_reached and plan.debt %}
+      <p>Лишився борг: {{ plan.debt }} {{ lessons_word(plan.debt) }}. Кожен додатковий урок зменшує його.</p>
+      {% endif %}
+      <a class="button button--primary" href="/watch/{{ next.video.youtube_id }}">
+        {{ icon("play", 19) }}
+        {% if next.is_started %}Продовжити урок{% elif plan.is_goal_reached %}Ще один урок{% else %}Почати урок{% endif %} №{{ next.video.position }}
+      </a>
     {% endif %}
   </div>
 </section>
 
-<section class="stats">
-  <div class="stat card">
-    <span class="stat__icon stat__icon--accent">{{ icon("check-circle", 20) }}</span>
-    <div class="stat__grow">
-      <div class="stat__value">{{ overview.completed_lessons }} <span class="muted">/ {{ overview.total_lessons }}</span></div>
-      <div class="progress"><span style="width: {{ (overview.completion_ratio * 100) | round(1) }}%"></span></div>
-      <div class="stat__label">{{ (overview.completion_ratio * 100) | round(1) }}% курсу пройдено</div>
+<div class="dashboard">
+  <section class="card queue">
+    <div class="section-heading">
+      <h2>Уроки на сьогодні</h2>
+      <a class="link" href="/lessons">Усі уроки {{ icon("arrow-right", 16) }}</a>
     </div>
-  </div>
-  <div class="stat card">
-    <span class="stat__icon stat__icon--debt">{{ icon("clock", 20) }}</span>
-    <div>
-      {% if plan.debt %}
-      <div class="stat__value">{{ plan.debt }} <span class="muted">{{ lessons_word(plan.debt) }}</span></div>
-      <div class="stat__label">борг за дні без уроків</div>
-      {% else %}
-      <div class="stat__value">Немає</div>
-      <div class="stat__label">боргу немає</div>
-      {% endif %}
-    </div>
-  </div>
-  <div class="stat card">
-    <span class="stat__icon stat__icon--cyan">{{ icon("flag", 20) }}</span>
-    <div>
-      {% if overview.estimated_finish %}
-      <div class="stat__value">{{ overview.estimated_finish | short_date }}</div>
-      <div class="stat__label">фініш при {{ plan.target }} {{ lessons_word(plan.target) }}/день</div>
-      {% else %}
-      <div class="stat__value">Курс пройдено</div>
-      <div class="stat__label">усі уроки переглянуто</div>
-      {% endif %}
-    </div>
-  </div>
-</section>
+    {% if plan.lessons %}
+    <ol class="lesson-list">
+      {% for item in plan.lessons %}{{ lesson_card(item, is_current=item == next) }}{% endfor %}
+      {% if plan.is_goal_reached and not plan.debt and next %}{{ lesson_card(next, "Бонус", True) }}{% endif %}
+    </ol>
+    {% else %}
+    <p class="muted">Ви переглянули всі уроки.</p>
+    {% endif %}
+    {% if plan.debt_lessons %}
+    <details class="debt" {% if plan.is_goal_reached %}open{% endif %}>
+      <summary>Надолужити пропущене · {{ plan.debt_lessons | length }}</summary>
+      <ol class="lesson-list">
+        {% for item in plan.debt_lessons %}{{ lesson_card(item, is_current=item == next) }}{% endfor %}
+      </ol>
+    </details>
+    {% endif %}
+  </section>
 
-<section class="section">
-  <div class="section__header">
-    <h2 class="section__title">Уроки на сьогодні</h2>
-    <a class="link-muted" href="/lessons">Усі уроки {{ icon("arrow-right", 16) }}</a>
-  </div>
-  {% if plan.lessons %}
-  <div class="lesson-grid">
-    {% for item in plan.lessons %}{{ lesson_card(item) }}{% endfor %}
-    {% for item in plan.debt_lessons %}{{ lesson_card(item, is_debt=True) }}{% endfor %}
-    {% if plan.is_goal_reached and not plan.debt and plan.next_lesson %}{{ lesson_card(plan.next_lesson, is_bonus=True) }}{% endif %}
-  </div>
-  {% else %}
-  <div class="card empty-state empty-state--compact"><p>Усі уроки плейлиста переглянуто. Вітаємо!</p></div>
-  {% endif %}
-</section>
-
-<section class="section">
-  <div class="section__header">
-    <h2 class="section__title">Останні 14 днів</h2>
-  </div>
-  {% set max_completed = [overview.history | map(attribute="completed") | max, plan.target] | max %}
-  <div class="history card">
-    {% for day in overview.history %}
-    <div class="history__day {% if day.is_goal_reached %}is-goal{% endif %} {% if loop.last %}is-today{% endif %}"
-         title="{{ day.local_date | short_date }}: {{ day.completed }} {{ lessons_word(day.completed) }}">
-      <div class="history__bar"><span style="height: {{ (day.completed / max_completed * 100) | round }}%"></span></div>
-      <span class="history__count">{{ day.completed or "" }}</span>
-      <span class="history__label">{{ day.local_date | weekday_short }}</span>
-    </div>
-    {% endfor %}
-  </div>
-</section>
+  <aside class="overview">
+    {% set percent = (overview.completion_ratio * 100) | round(1) %}
+    <section class="card course">
+      <h2>{{ icon("chart") }} Прогрес курсу</h2>
+      {% if playlist_title %}<p class="course-name" title="{{ playlist_title | readable }}">{{ playlist_title | readable }}</p>{% endif %}
+      <div class="course-total">
+        <strong>{{ overview.completed_lessons }} <span class="muted">/ {{ overview.total_lessons }}</span></strong>
+        <span>{{ "%g" | format(percent) }}%</span>
+      </div>
+      <div class="progress"><span style="width: {{ percent }}%"></span></div>
+      <dl class="facts">
+        <div>
+          <dt>{{ icon("clock", 17) }} {% if plan.debt %}борг за дні без уроків{% else %}Борг{% endif %}</dt>
+          <dd>{% if plan.debt %}{{ plan.debt }} <span class="muted">{{ lessons_word(plan.debt) }}</span>{% else %}Немає{% endif %}</dd>
+        </div>
+        <div>
+          <dt>{{ icon("flag", 17) }} Завершення</dt>
+          <dd>{{ overview.estimated_finish | short_date if overview.estimated_finish else "Курс пройдено" }}</dd>
+        </div>
+      </dl>
+    </section>
+    <section class="card activity">
+      <div class="section-heading">
+        <h2>Активність</h2><span class="muted">Останні 14 днів</span>
+      </div>
+      {% set peak = [overview.history | map(attribute="completed") | max, plan.target] | max %}
+      <div class="history">
+        {% for day in overview.history %}
+        {% set label = "%s: %s %s" | format(day.local_date | short_date, day.completed, lessons_word(day.completed)) %}
+        <div class="day{% if day.is_goal_reached %} is-goal{% endif %}" title="{{ label }}" role="img" aria-label="{{ label }}">
+          <span>{{ day.completed or "" }}</span>
+          <div class="day__bar"><span style="height: {{ day.completed / peak * 100 }}%"></span></div>
+          {{ day.local_date | weekday_short }}
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+  </aside>
+</div>
 {% endif %}
 {% endblock %}

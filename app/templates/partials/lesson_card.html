@@ -1,33 +1,35 @@
 {% from "partials/icons.html" import icon %}
-{% macro lesson_card(item, is_bonus=False, is_debt=False) -%}
+{% macro lesson_card(item, badge="", is_current=False, can_mark=False, is_previous=False) -%}
 {% set video = item.video %}
-<a class="lesson-card {% if item.is_completed %}is-completed{% elif item.is_started %}is-started{% endif %}" href="/watch/{{ video.youtube_id }}">
-  <div class="lesson-card__thumb">
-    <img src="{{ video.thumbnail_url }}" alt="" loading="lazy" width="320" height="180">
-    <span class="lesson-card__duration">{{ video.duration_seconds | duration }}</span>
-    {% if item.is_completed %}
-    <span class="lesson-card__done">{{ icon("check", 28) }}</span>
-    {% else %}
-    <span class="lesson-card__play">{{ icon("play", 22) }}</span>
-    {% endif %}
-    <span class="lesson-card__bar"><span style="width: {{ (item.coverage * 100) | round(1) }}%"></span></span>
-  </div>
-  <div class="lesson-card__body">
-    <div class="lesson-card__meta">
-      <span class="lesson-number">№{{ video.position }}</span>
-      {% if item.is_completed %}
-        <span class="chip chip--success">{{ icon("check", 14) }} Переглянуто</span>
-      {% elif item.is_started %}
-        <span class="chip chip--warning">{{ (item.coverage * 100) | round | int }}%</span>
-      {% elif is_debt %}
-        <span class="chip chip--debt">Борг</span>
-      {% elif is_bonus %}
-        <span class="chip chip--accent">{{ icon("sparkles", 14) }} Бонус</span>
-      {% else %}
-        <span class="chip">Новий</span>
+{% set done = item.is_completed or is_previous %}
+<li id="lesson-{{ video.position }}" class="lesson-row{% if done %} is-completed{% endif %}{% if is_current %} is-focused{% endif %}"
+    data-lesson-row data-youtube-id="{{ video.youtube_id }}">
+  <a class="lesson-link" href="/watch/{{ video.youtube_id }}">
+    <span class="thumb">
+      {{ icon("play", 28) }}
+      <img src="{{ video.thumbnail_url }}" alt="" loading="lazy" width="160" height="90">
+      {% if item.is_started and not done %}
+      <span class="thumb__progress" style="width: {{ (item.coverage * 100) | round(1) }}%"></span>
       {% endif %}
-    </div>
-    <h3 class="lesson-card__title" title="{{ video.title }}">{{ video.short_title }}</h3>
-  </div>
-</a>
+    </span>
+    <span class="lesson-copy">
+      <span class="lesson-meta">Урок №{{ video.position }} <span>·</span> {{ video.duration_seconds | duration }}</span>
+      <span class="lesson-title" title="{{ video.title }}">{{ video.short_title }}</span>
+      <span class="lesson-status" data-lesson-status>{% if is_previous %}Пройдено раніше{% elif done %}Переглянуто{% elif item.is_started %}Переглянуто {{ (item.coverage * 100) | round | int }}%{% endif %}</span>
+    </span>
+    {% if badge %}<span class="chip">{{ badge }}</span>{% endif %}
+    {% if not can_mark %}
+    <span class="lesson-action">{{ icon("check" if done else "play" if is_current else "chevron") }}</span>
+    {% endif %}
+  </a>
+  {% if can_mark %}
+    {% if is_previous %}
+    <span class="check-toggle" title="До поточного уроку з налаштувань">{{ icon("check", 18) }}</span>
+    {% else %}
+    <button class="check-toggle" type="button" data-toggle-completion
+            aria-label="Урок №{{ video.position }} переглянуто" aria-pressed="{{ 'true' if done else 'false' }}"
+            title="{{ 'Скасувати відмітку' if done else 'Позначити переглянутим' }}">{{ icon("check", 18) }}</button>
+    {% endif %}
+  {% endif %}
+</li>
 {%- endmacro %}
